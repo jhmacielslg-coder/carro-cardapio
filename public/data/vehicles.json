@@ -50,6 +50,44 @@
   ],
   "vehicles": [
     {
+      "id": 7,
+      "name": "Voyage 1.6 Trend",
+      "brand": "Volkswagen",
+      "category": "carro",
+      "year": "2012",
+      "km": "98.000",
+      "color": "Prata",
+      "transmission": "Manual 5M",
+      "engine": "1.6 Flex",
+      "fuel": "Flex",
+      "price": 36900,
+      "status": "available",
+      "badge": "Novidade",
+      "description": "Sedan econômico e confiável, pronto para rodar. Consulte condições de financiamento e troca pelo WhatsApp.",
+      "images": [
+        "./images/carro-01.webp"
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Jetta Highline 2.0 TSI",
+      "brand": "Volkswagen",
+      "category": "carro",
+      "year": "2017",
+      "km": "74.000",
+      "color": "Branco",
+      "transmission": "Automático DSG",
+      "engine": "2.0 TSI Turbo",
+      "fuel": "Gasolina",
+      "price": 94900,
+      "status": "available",
+      "badge": "Teto Solar",
+      "description": "Versão Highline com teto solar, rodas de liga leve, bancos em couro e excelente desempenho. Revisado e com procedência.",
+      "images": [
+        "./images/carro-2.webp"
+      ]
+    },
+    {
       "id": 1,
       "name": "Civic Touring 1.5 Turbo",
       "brand": "Honda",

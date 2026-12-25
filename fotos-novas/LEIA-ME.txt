@@ -1,0 +1,14 @@
+Coloque aqui as fotos novas dos veículos (.jpg, .jpeg, .png) enviadas pelo cliente.
+
+Depois rode no terminal:
+  npm run convert-images
+
+O script vai:
+1. Corrigir a rotação automática de fotos de celular
+2. Redimensionar para no máximo 1200px de largura
+3. Converter para .webp otimizado (qualidade 80%)
+4. Salvar automaticamente em public/images/ com nome limpo (sem espaços nem acentos)
+5. Mostrar os caminhos prontos para colar em public/data/vehicles.json
+
+Dica: se quiser apagar automaticamente as fotos originais desta pasta após converter, rode:
+  npm run convert-images -- --clean

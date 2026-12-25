@@ -3,3 +3,5 @@ dist/
 .env
 .env.local
 .DS_Store
+fotos-novas/*
+!fotos-novas/LEIA-ME.txt
