@@ -13,6 +13,8 @@
     "instagram": "https://instagram.com",
     "primaryColor": "#1e3a8a",
     "financingRateMonthly": 1.49,
+    "adminEmail": "jhmacielslg@gmail.com",
+    "adminPasswordHash": "0b75ba4b3bb94cc99dee82bc1788fa4cabfc1eafcc8147596c7ebee2846d9970",
     "supabaseUrl": "",
     "supabaseAnonKey": ""
   },
