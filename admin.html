@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel Admin — Carro Cardápio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen">
+
+  <!-- 1. TELA DE LOGIN / CADASTRO -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center px-4 py-8">
+    <div class="max-w-md w-full bg-white p-7 sm:p-9 rounded-3xl shadow-xl border border-slate-100">
+      <div class="text-center mb-6">
+        <div class="w-16 h-16 rounded-2xl bg-slate-900 flex items-center justify-center mx-auto mb-3 overflow-hidden shadow-md">
+          <img id="auth-logo-img" src="./images/logo.svg" alt="Logo" class="w-full h-full object-cover" />
+        </div>
+        <h2 id="auth-title" class="text-2xl font-bold text-slate-900">Painel da Loja</h2>
+        <p id="auth-subtitle" class="text-slate-500 text-xs sm:text-sm mt-1">Acesse para gerenciar veículos, banners e dados da loja</p>
+      </div>
+
+      <div id="login-status-box" class="mb-5 p-3 rounded-xl text-xs bg-amber-50 text-amber-800 border border-amber-200">
+        Modo Local/Demo ativo: você pode entrar com qualquer e-mail e senha (ou conectar a Supabase no painel).
+      </div>
+
+      <div class="bg-slate-100 p-1 rounded-2xl flex gap-1 mb-6">
+        <button type="button" id="tab-btn-login" class="flex-1 py-2 rounded-xl font-bold text-sm bg-white text-blue-900 shadow-sm cursor-pointer">Entrar</button>
+        <button type="button" id="tab-btn-signup" class="flex-1 py-2 rounded-xl font-medium text-sm text-slate-500 hover:text-slate-800 cursor-pointer">Criar Conta</button>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">E-mail *</label>
+          <input type="email" id="login-email" placeholder="loja@seudominio.com.br" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900 outline-none text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Senha *</label>
+          <input type="password" id="login-password" placeholder="Digite sua senha" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-900/20 focus:border-blue-900 outline-none text-sm" />
+        </div>
+        <button type="submit" id="btn-login-submit" class="w-full bg-blue-900 hover:bg-blue-950 text-white font-bold py-3 rounded-xl transition shadow-md cursor-pointer text-sm">
+          Entrar no Painel
+        </button>
+      </form>
+
+      <form id="signup-form" class="space-y-4 hidden">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Nome da Loja ou Responsável *</label>
+          <input type="text" id="signup-name" placeholder="Ex: Auto Vitrine Motors" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-900/20 outline-none text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">E-mail *</label>
+          <input type="email" id="signup-email" placeholder="loja@seudominio.com.br" required class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-900/20 outline-none text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Senha (mín. 6 caracteres) *</label>
+          <input type="password" id="signup-password" required minlength="6" class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-blue-900/20 outline-none text-sm" />
+        </div>
+        <button type="submit" id="btn-signup-submit" class="w-full bg-blue-900 hover:bg-blue-950 text-white font-bold py-3 rounded-xl transition shadow-md cursor-pointer text-sm">
+          Criar Conta da Loja
+        </button>
+      </form>
+
+      <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between text-xs text-slate-400">
+        <a href="./index.html" class="hover:text-slate-700 font-semibold">← Voltar para a Vitrine</a>
+        <button type="button" id="btn-open-config-login" class="hover:text-blue-900 font-semibold cursor-pointer">🔑 Chaves Supabase</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. PAINEL ADMIN -->
+  <div id="admin-panel" class="min-h-screen flex flex-col md:flex-row hidden">
+    <aside class="w-full md:w-64 bg-white border-r border-slate-200 p-6 flex flex-col justify-between shrink-0">
+      <div>
+        <div class="flex items-center gap-3 mb-7">
+          <img id="sidebar-logo" src="./images/logo.svg" alt="Logo" class="w-10 h-10 rounded-xl object-cover bg-slate-900" />
+          <div class="min-w-0">
+            <h1 class="text-base font-extrabold text-slate-900 truncate">Admin Veículos</h1>
+            <span id="user-display-email" class="text-xs text-slate-400 block truncate">Conectado</span>
+          </div>
+        </div>
+
+        <nav class="space-y-1.5 text-sm">
+          <a href="#sec-veiculo-form" class="flex items-center gap-2.5 px-3.5 py-2.5 bg-blue-50 text-blue-900 font-bold rounded-xl">🚗 Cadastrar Veículo</a>
+          <a href="#sec-veiculos-lista" class="flex items-center gap-2.5 px-3.5 py-2.5 text-slate-600 hover:bg-slate-100 font-medium rounded-xl">📋 Estoque Atual</a>
+          <a href="#sec-slides" class="flex items-center gap-2.5 px-3.5 py-2.5 text-slate-600 hover:bg-slate-100 font-medium rounded-xl">🖼️ 3 Slides da Vitrine</a>
+          <a href="#sec-loja" class="flex items-center gap-2.5 px-3.5 py-2.5 text-slate-600 hover:bg-slate-100 font-medium rounded-xl">🏪 Loja & Categorias</a>
+          <a href="./index.html" target="_blank" class="flex items-center gap-2.5 px-3.5 py-2.5 text-slate-600 hover:bg-slate-100 font-medium rounded-xl">🌐 Ver Vitrine Online</a>
+          <button type="button" id="btn-export-json" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-emerald-700 hover:bg-emerald-50 font-semibold rounded-xl text-left cursor-pointer">
+            ⬇️ Exportar vehicles.json
+          </button>
+          <button type="button" id="btn-open-config-sidebar" class="w-full flex items-center gap-2.5 px-3.5 py-2.5 text-slate-600 hover:bg-slate-100 font-medium rounded-xl text-left cursor-pointer">
+            🔑 Chaves Supabase
+          </button>
+        </nav>
+      </div>
+
+      <div class="pt-5 border-t border-slate-100 mt-6">
+        <button type="button" id="btn-logout" class="w-full bg-slate-100 hover:bg-red-50 hover:text-red-600 text-slate-600 font-semibold py-2.5 px-4 rounded-xl transition cursor-pointer text-sm">
+          🚪 Sair
+        </button>
+      </div>
+    </aside>
+
+    <main class="flex-1 p-5 md:p-9 max-w-5xl mx-auto w-full space-y-8">
+      <!-- Banner de status -->
+      <div id="panel-supabase-banner" class="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+        <div>
+          <strong class="text-sm font-bold block">Modo Local (sem servidor pago)</strong>
+          <p class="text-xs text-amber-800">Alterações salvas no navegador. Para publicar 100% estático na Vercel, clique em <strong>Exportar vehicles.json</strong> e substitua <code>public/data/vehicles.json</code> — ou conecte a Supabase para editar online pelo celular.</p>
+        </div>
+        <button type="button" id="btn-config-from-banner" class="text-xs bg-amber-600 hover:bg-amber-700 text-white font-bold px-3.5 py-2 rounded-lg whitespace-nowrap cursor-pointer">
+          Conectar Supabase
+        </button>
+      </div>
+
+      <!-- SEÇÃO 1: CADASTRAR / EDITAR VEÍCULO (MÁXIMO 5 FOTOS) -->
+      <section id="sec-veiculo-form" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+        <div class="flex items-center justify-between gap-3 mb-5">
+          <h2 id="vehicle-form-title" class="text-lg font-extrabold text-slate-900">🚗 Cadastrar Veículo</h2>
+          <button type="button" id="btn-cancel-edit" class="hidden text-xs font-bold text-slate-500 hover:text-red-600 px-3 py-1.5 rounded-lg bg-slate-100 cursor-pointer">
+            Cancelar edição
+          </button>
+        </div>
+
+        <form id="vehicle-form" class="space-y-4">
+          <input type="hidden" id="veh-edit-id" value="" />
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Modelo / Nome *</label>
+              <input type="text" id="veh-name" placeholder="Ex: Civic Touring 1.5 Turbo" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-blue-900" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Marca *</label>
+              <input type="text" id="veh-brand" placeholder="Ex: Honda" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-blue-900" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Categoria *</label>
+              <select id="veh-category" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:border-blue-900"></select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Preço (R$) *</label>
+              <input type="number" id="veh-price" min="0" step="100" placeholder="89900" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-blue-900" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Ano *</label>
+              <input type="text" id="veh-year" placeholder="2022" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-blue-900" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">KM *</label>
+              <input type="text" id="veh-km" placeholder="42.000" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-blue-900" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Cor *</label>
+              <input type="text" id="veh-color" placeholder="Prata" required class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-blue-900" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Câmbio</label>
+              <input type="text" id="veh-transmission" placeholder="Automático" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-blue-900" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Motor</label>
+              <input type="text" id="veh-engine" placeholder="1.5 Turbo" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-blue-900" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Combustível</label>
+              <input type="text" id="veh-fuel" placeholder="Flex" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-blue-900" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Status</label>
+              <select id="veh-status" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm outline-none focus:border-blue-900">
+                <option value="available">Disponível</option>
+                <option value="reserved">Reservado</option>
+                <option value="sold">Vendido</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Selo de Destaque (opcional)</label>
+              <input type="text" id="veh-badge" placeholder="Ex: Único Dono, Oferta, 4x4" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-blue-900" />
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-xs font-bold text-slate-700">Fotos do Veículo (máx. 5 fotos) *</label>
+                <span id="veh-photos-counter" class="text-xs font-bold text-blue-900">0 / 5 fotos</span>
+              </div>
+              <input type="file" id="veh-files" accept="image/*" multiple class="block w-full text-xs text-slate-500 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:font-bold file:bg-blue-50 file:text-blue-900 hover:file:bg-blue-100 cursor-pointer" />
+            </div>
+          </div>
+
+          <!-- Pré-visualização das até 5 fotos -->
+          <div id="veh-photos-preview" class="grid grid-cols-3 sm:grid-cols-5 gap-3"></div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Descrição</label>
+            <textarea id="veh-description" rows="3" placeholder="Detalhes, opcionais, estado dos pneus, revisões, garantia..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm outline-none focus:border-blue-900"></textarea>
+          </div>
+
+          <div class="flex justify-end pt-2">
+            <button type="submit" id="btn-save-vehicle" class="bg-blue-900 hover:bg-blue-950 text-white font-bold py-3 px-7 rounded-xl transition shadow-md cursor-pointer text-sm">
+              Salvar Veículo no Estoque
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- SEÇÃO 2: ESTOQUE ATUAL -->
+      <section id="sec-veiculos-lista" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-extrabold text-slate-900">📋 Estoque Atual</h2>
+          <span id="vehicle-count-badge" class="px-3 py-1 bg-blue-50 text-blue-900 rounded-full text-xs font-bold">0 veículos</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="bg-slate-50 text-slate-700 font-bold border-b border-slate-100">
+              <tr>
+                <th class="p-3">Fotos</th>
+                <th class="p-3">Veículo</th>
+                <th class="p-3">Categoria</th>
+                <th class="p-3">Preço</th>
+                <th class="p-3">Status</th>
+                <th class="p-3 text-right">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="vehicles-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SEÇÃO 3: OS 3 SLIDES DO BANNER -->
+      <section id="sec-slides" class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">🖼️ 3 Slides da Vitrine</h2>
+            <p class="text-xs text-slate-500">Gerencie os 3 banners rotativos do topo (versão Web e Mobile).</p>
+          </div>
+          <button type="button" id="btn-save-slides" class="bg-slate-900 hover:bg-slate-800 text-white font-bold py-2 px-4 rounded-xl text-xs cursor-pointer">
+            Salvar 3 Slides
+          </button>
+        </div>
+        <div id="slides-editor" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      </section>
+
+      <!-- SEÇÃO 4: DADOS DA LOJA, LOGO E CATEGORIAS -->
+      <section id="sec-loja" class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+          <h2 class="text-lg font-extrabold text-slate-900">🏪 Dados e Logo da Loja</h2>
+          <div class="flex items-center gap-4">
+            <img id="logo-preview" src="./images/logo.svg" alt="Logo" class="w-16 h-16 rounded-2xl object-cover bg-slate-900 border border-slate-200" />
+            <div class="flex-1">
+              <label class="block text-xs font-bold text-slate-700 mb-1">Trocar Logo</label>
+              <input type="file" id="logo-file" accept="image/*" class="block w-full text-xs text-slate-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:font-bold file:bg-blue-50 file:text-blue-900 cursor-pointer" />
+            </div>
+          </div>
+
+          <form id="store-settings-form" class="space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nome da Loja</label>
+              <input type="text" id="cfg-store-name" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Slogan</label>
+              <input type="text" id="cfg-store-tagline" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">WhatsApp (só números)</label>
+                <input type="text" id="cfg-whatsapp" placeholder="5562999999999" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Cor Principal</label>
+                <input type="color" id="cfg-primary-color" value="#1e3a8a" class="w-full h-10 rounded-xl border border-slate-300 cursor-pointer" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Endereço / Cidade</label>
+              <input type="text" id="cfg-address" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <button type="submit" class="w-full bg-blue-900 hover:bg-blue-950 text-white font-bold py-2.5 rounded-xl text-sm cursor-pointer">
+              Salvar Dados da Loja
+            </button>
+          </form>
+        </div>
+
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+          <h2 class="text-lg font-extrabold text-slate-900">📁 Categorias</h2>
+          <form id="category-form" class="flex gap-2">
+            <input type="text" id="category-name" placeholder="Ex: Blindados, Elétricos..." required class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm" />
+            <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white font-bold px-4 py-2 rounded-xl text-sm cursor-pointer">+ Criar</button>
+          </form>
+          <div id="categories-chips" class="flex flex-wrap gap-2 pt-2"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL DE CHAVES SUPABASE -->
+  <div id="config-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+    <div class="max-w-lg w-full bg-white rounded-2xl shadow-2xl p-6 space-y-5">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-bold text-slate-900">🔑 Conectar Supabase (Opcional)</h3>
+        <button type="button" id="btn-close-config" class="text-slate-400 hover:text-slate-700 font-bold text-lg cursor-pointer">✕</button>
+      </div>
+      <p class="text-xs text-slate-600">
+        Para gerenciar o estoque online de qualquer celular, crie um projeto na Supabase, rode o arquivo <code>supabase_schema.sql</code> no SQL Editor e cole abaixo a <strong>Project URL</strong> e a <strong>Anon / Publishable Key</strong>.
+      </p>
+      <form id="config-form" class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Supabase Project URL</label>
+          <input type="url" id="cfg-supabase-url" placeholder="https://seu-projeto.supabase.co" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Supabase Anon / Publishable Key</label>
+          <input type="password" id="cfg-supabase-key" placeholder="eyJ... ou sb_publishable_..." class="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" id="btn-reset-config" class="px-4 py-2 text-xs font-bold text-red-600 hover:bg-red-50 rounded-xl cursor-pointer">Desconectar</button>
+          <button type="submit" class="px-5 py-2 bg-blue-900 hover:bg-blue-950 text-white font-bold rounded-xl text-xs cursor-pointer">Salvar e Conectar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="admin-toast" class="fixed bottom-6 right-6 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-xl text-sm font-semibold z-50 translate-y-24 opacity-0 transition-all duration-300"></div>
+
+  <script>
+    const MAX_PHOTOS = 5;
+    const MAX_SLIDES = 3;
+
+    let storeSlug = 'carro_cardapio';
+    let defaultJson = null;
+    let supabase = null;
+    let isConfigured = false;
+    let activeSbUrl = '';
+    let activeSbKey = '';
+
+    let storeConfig = {};
+    let categories = [];
+    let vehicles = [];
+    let heroSlides = [];
+    let draftPhotos = []; // Array de { kind: 'url'|'file', preview: string, file?: File }
+
+    const getKey = (suffix) => `${storeSlug}_${suffix}`;
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById('admin-toast');
+      el.textContent = msg;
+      el.className = `fixed bottom-6 right-6 ${isError ? 'bg-red-600' : 'bg-slate-900'} text-white px-5 py-3 rounded-xl shadow-xl text-sm font-semibold z-50 translate-y-0 opacity-100 transition-all duration-300`;
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => {
+        el.className = 'fixed bottom-6 right-6 bg-slate-900 text-white px-5 py-3 rounded-xl shadow-xl text-sm font-semibold z-50 translate-y-24 opacity-0 transition-all duration-300';
+      }, 3200);
+    }
+
+    function initSupabase() {
+      if (activeSbUrl && activeSbKey && activeSbUrl.startsWith('http') && window.supabase?.createClient) {
+        supabase = window.supabase.createClient(activeSbUrl, activeSbKey);
+        isConfigured = true;
+        document.getElementById('login-status-box').className = 'mb-5 p-3 rounded-xl text-xs bg-emerald-50 text-emerald-800 border border-emerald-200';
+        document.getElementById('login-status-box').textContent = 'Supabase conectada! Entre com sua conta de administrador.';
+        document.getElementById('panel-supabase-banner').classList.add('hidden');
+      } else {
+        supabase = null;
+        isConfigured = false;
+        document.getElementById('panel-supabase-banner').classList.remove('hidden');
+      }
+    }
+
+    // Compressão leve no navegador para modo local não estourar localStorage
+    function compressImageToDataUrl(file, maxWidth = 1000, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => resolve(reader.result);
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/webp', quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    async function uploadImage(file, folder) {
+      if (isConfigured && supabase) {
+        try {
+          const ext = (file.name.split('.').pop() || 'webp').toLowerCase();
+          const filePath = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+          const { error } = await supabase.storage.from('veiculos').upload(filePath, file, { upsert: true });
+          if (!error) {
+            const { data } = supabase.storage.from('veiculos').getPublicUrl(filePath);
+            return data.publicUrl;
+          }
+        } catch (err) {
+          console.warn('Upload Supabase falhou, usando dataURL local:', err);
+        }
+      }
+      return await compressImageToDataUrl(file);
+    }
+
+    // === ABAS LOGIN / CADASTRO ===
+    function switchAuthTab(tab) {
+      const loginForm = document.getElementById('login-form');
+      const signupForm = document.getElementById('signup-form');
+      const tabLogin = document.getElementById('tab-btn-login');
+      const tabSignup = document.getElementById('tab-btn-signup');
+      if (tab === 'signup') {
+        loginForm.classList.add('hidden');
+        signupForm.classList.remove('hidden');
+        tabSignup.className = 'flex-1 py-2 rounded-xl font-bold text-sm bg-white text-blue-900 shadow-sm cursor-pointer';
+        tabLogin.className = 'flex-1 py-2 rounded-xl font-medium text-sm text-slate-500 cursor-pointer';
+      } else {
+        signupForm.classList.add('hidden');
+        loginForm.classList.remove('hidden');
+        tabLogin.className = 'flex-1 py-2 rounded-xl font-bold text-sm bg-white text-blue-900 shadow-sm cursor-pointer';
+        tabSignup.className = 'flex-1 py-2 rounded-xl font-medium text-sm text-slate-500 cursor-pointer';
+      }
+    }
+
+    document.getElementById('tab-btn-login').addEventListener('click', () => switchAuthTab('login'));
+    document.getElementById('tab-btn-signup').addEventListener('click', () => switchAuthTab('signup'));
+
+    document.getElementById('login-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+
+      if (isConfigured && supabase) {
+        const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) return showToast('Erro ao entrar: ' + error.message, true);
+        openPanel(data.user?.email || email);
+      } else {
+        localStorage.setItem(getKey('demo_session'), JSON.stringify({ email }));
+        openPanel(email);
+      }
+    });
+
+    document.getElementById('signup-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const name = document.getElementById('signup-name').value.trim();
+      const email = document.getElementById('signup-email').value.trim();
+      const password = document.getElementById('signup-password').value;
+
+      if (isConfigured && supabase) {
+        const { data, error } = await supabase.auth.signUp({ email, password, options: { data: { name } } });
+        if (error) return showToast('Erro ao cadastrar: ' + error.message, true);
+        if (data.session) openPanel(data.user?.email || email);
+        else {
+          showToast('Conta criada! Confirme o e-mail para entrar.');
+          switchAuthTab('login');
+        }
+      } else {
+        localStorage.setItem(getKey('demo_session'), JSON.stringify({ email, name }));
+        openPanel(name || email);
+      }
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', async () => {
+      if (isConfigured && supabase) await supabase.auth.signOut().catch(() => {});
+      localStorage.removeItem(getKey('demo_session'));
+      document.getElementById('admin-panel').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      showToast('Sessão encerrada.');
+    });
+
+    async function openPanel(email) {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('admin-panel').classList.remove('hidden');
+      document.getElementById('user-display-email').textContent = email;
+      await loadAllAdminData();
+    }
+
+    // === CARREGAR DADOS ===
+    async function loadAllAdminData() {
+      storeConfig = { ...(defaultJson?.config || {}) };
+      const localCfg = localStorage.getItem(getKey('store_settings'));
+      if (localCfg) storeConfig = { ...storeConfig, ...JSON.parse(localCfg) };
+      const localLogo = localStorage.getItem(getKey('store_logo'));
+      if (localLogo) storeConfig.logo = localLogo;
+
+      categories = JSON.parse(localStorage.getItem(getKey('categories')) || 'null') || [...(defaultJson?.categories || [])];
+      vehicles = JSON.parse(localStorage.getItem(getKey('vehicles')) || 'null') || [...(defaultJson?.vehicles || [])];
+      heroSlides = (JSON.parse(localStorage.getItem(getKey('hero_slides')) || 'null') || [...(defaultJson?.heroSlides || [])]).slice(0, MAX_SLIDES);
+
+      if (isConfigured && supabase) {
+        const [sRes, cRes, vRes, slRes] = await Promise.all([
+          supabase.from('store_settings').select('*').eq('id', 'main').maybeSingle(),
+          supabase.from('categories').select('*').order('name'),
+          supabase.from('vehicles').select('*').order('created_at', { ascending: false }),
+          supabase.from('hero_slides').select('*').order('sort_order').limit(MAX_SLIDES),
+        ]);
+        if (sRes.data) {
+          storeConfig.storeName = sRes.data.store_name || storeConfig.storeName;
+          storeConfig.storeTagline = sRes.data.store_tagline || storeConfig.storeTagline;
+          storeConfig.logo = sRes.data.logo_url || storeConfig.logo;
+          storeConfig.address = sRes.data.address || storeConfig.address;
+          storeConfig.whatsapp = sRes.data.whatsapp || storeConfig.whatsapp;
+          storeConfig.primaryColor = sRes.data.primary_color || storeConfig.primaryColor;
+        }
+        if (Array.isArray(cRes.data) && cRes.data.length > 0) categories = cRes.data;
+        if (Array.isArray(vRes.data)) vehicles = vRes.data;
+        if (Array.isArray(slRes.data) && slRes.data.length > 0) {
+          heroSlides = slRes.data.slice(0, MAX_SLIDES).map((sl) => ({
+            id: sl.id,
+            title: sl.title,
+            targetCategory: sl.target_category || 'todos',
+            desktopImage: sl.desktop_image,
+            mobileImage: sl.mobile_image || sl.desktop_image,
+          }));
+        }
+      }
+
+      while (heroSlides.length < MAX_SLIDES) {
+        const idx = heroSlides.length + 1;
+        heroSlides.push({
+          id: idx,
+          title: `Destaque ${idx}`,
+          targetCategory: 'todos',
+          desktopImage: `./images/banner-0${idx}-web.webp`,
+          mobileImage: `./images/banner-0${idx}-mobile.webp`,
+        });
+      }
+
+      renderStoreSettings();
+      renderCategories();
+      renderVehiclesTable();
+      renderSlidesEditor();
+      renderDraftPhotos();
+    }
+
+    // === DADOS DA LOJA ===
+    function renderStoreSettings() {
+      document.getElementById('cfg-store-name').value = storeConfig.storeName || '';
+      document.getElementById('cfg-store-tagline').value = storeConfig.storeTagline || '';
+      document.getElementById('cfg-whatsapp').value = storeConfig.whatsapp || '';
+      document.getElementById('cfg-address').value = storeConfig.address || '';
+      document.getElementById('cfg-primary-color').value = storeConfig.primaryColor || '#1e3a8a';
+      if (storeConfig.logo) {
+        document.getElementById('logo-preview').src = storeConfig.logo;
+        document.getElementById('sidebar-logo').src = storeConfig.logo;
+      }
+    }
+
+    document.getElementById('logo-file').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = await uploadImage(file, 'brand');
+      storeConfig.logo = url;
+      localStorage.setItem(getKey('store_logo'), url);
+      renderStoreSettings();
+      if (isConfigured && supabase) {
+        await supabase.from('store_settings').upsert({ id: 'main', logo_url: url });
+      }
+      showToast('Logo atualizada!');
+    });
+
+    document.getElementById('store-settings-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      storeConfig.storeName = document.getElementById('cfg-store-name').value.trim();
+      storeConfig.storeTagline = document.getElementById('cfg-store-tagline').value.trim();
+      storeConfig.whatsapp = document.getElementById('cfg-whatsapp').value.replace(/\D/g, '');
+      storeConfig.address = document.getElementById('cfg-address').value.trim();
+      storeConfig.primaryColor = document.getElementById('cfg-primary-color').value;
+
+      localStorage.setItem(getKey('store_settings'), JSON.stringify(storeConfig));
+      if (isConfigured && supabase) {
+        await supabase.from('store_settings').upsert({
+          id: 'main',
+          store_name: storeConfig.storeName,
+          store_tagline: storeConfig.storeTagline,
+          whatsapp: storeConfig.whatsapp,
+          address: storeConfig.address,
+          primary_color: storeConfig.primaryColor,
+          logo_url: storeConfig.logo,
+        });
+      }
+      showToast('Dados da loja salvos!');
+    });
+
+    // === CATEGORIAS ===
+    function renderCategories() {
+      const select = document.getElementById('veh-category');
+      const currentVal = select.value;
+      select.innerHTML = '<option value="">Selecione...</option>' +
+        categories.map((c) => `<option value="${c.id}">${c.icon || ''} ${c.name}</option>`).join('');
+      if (currentVal) select.value = currentVal;
+
+      const chips = document.getElementById('categories-chips');
+      chips.innerHTML = categories
+        .map(
+          (c) => `
+          <span class="inline-flex items-center gap-2 px-3 py-1.5 bg-slate-100 rounded-xl text-xs font-bold text-slate-700">
+            ${c.icon || '🚗'} ${c.name}
+            <button type="button" onclick="deleteCategory('${c.id}')" class="text-slate-400 hover:text-red-600 cursor-pointer">✕</button>
+          </span>
+        `
+        )
+        .join('');
+    }
+
+    document.getElementById('category-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const input = document.getElementById('category-name');
+      const name = input.value.trim();
+      if (!name) return;
+      const id = name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, '-');
+      const newCat = { id, name, icon: '🚘' };
+      if (isConfigured && supabase) {
+        const { error } = await supabase.from('categories').insert([newCat]);
+        if (error) return showToast('Erro: ' + error.message, true);
+      }
+      categories.push(newCat);
+      localStorage.setItem(getKey('categories'), JSON.stringify(categories));
+      input.value = '';
+      renderCategories();
+      showToast(`Categoria "${name}" criada!`);
+    });
+
+    window.deleteCategory = async function (id) {
+      if (!confirm('Remover esta categoria?')) return;
+      if (isConfigured && supabase) await supabase.from('categories').delete().eq('id', id);
+      categories = categories.filter((c) => c.id !== id);
+      localStorage.setItem(getKey('categories'), JSON.stringify(categories));
+      renderCategories();
+      showToast('Categoria removida.');
+    };
+
+    // === FOTOS DO VEÍCULO (MÁXIMO 5 FOTOS) ===
+    function renderDraftPhotos() {
+      const counter = document.getElementById('veh-photos-counter');
+      const wrap = document.getElementById('veh-photos-preview');
+      counter.textContent = `${draftPhotos.length} / ${MAX_PHOTOS} fotos`;
+      wrap.innerHTML = draftPhotos
+        .map(
+          (p, i) => `
+          <div class="relative aspect-[4/3] rounded-xl overflow-hidden border border-slate-200 bg-slate-100">
+            <img src="${p.preview}" alt="Foto ${i + 1}" class="w-full h-full object-cover" />
+            <span class="absolute bottom-1 left-1 text-[10px] font-bold bg-black/70 text-white px-1.5 py-0.5 rounded">${i === 0 ? 'Capa' : `Foto ${i + 1}`}</span>
+            <button type="button" onclick="removeDraftPhoto(${i})" class="absolute top-1 right-1 w-6 h-6 rounded-full bg-red-600 text-white text-xs font-bold cursor-pointer">✕</button>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    window.removeDraftPhoto = function (index) {
+      draftPhotos.splice(index, 1);
+      renderDraftPhotos();
+    };
+
+    document.getElementById('veh-files').addEventListener('change', (e) => {
+      const files = Array.from(e.target.files || []);
+      const remaining = MAX_PHOTOS - draftPhotos.length;
+      if (remaining <= 0) {
+        showToast(`Limite máximo de ${MAX_PHOTOS} fotos por carro atingido!`, true);
+        e.target.value = '';
+        return;
+      }
+      if (files.length > remaining) {
+        showToast(`Máximo de ${MAX_PHOTOS} fotos por carro. Apenas as primeiras ${remaining} foram adicionadas.`, true);
+      }
+      files.slice(0, remaining).forEach((file) => {
+        draftPhotos.push({ kind: 'file', file, preview: URL.createObjectURL(file) });
+      });
+      e.target.value = '';
+      renderDraftPhotos();
+    });
+
+    function resetVehicleForm() {
+      document.getElementById('vehicle-form').reset();
+      document.getElementById('veh-edit-id').value = '';
+      document.getElementById('vehicle-form-title').textContent = '🚗 Cadastrar Veículo';
+      document.getElementById('btn-save-vehicle').textContent = 'Salvar Veículo no Estoque';
+      document.getElementById('btn-cancel-edit').classList.add('hidden');
+      draftPhotos = [];
+      renderDraftPhotos();
+    }
+
+    document.getElementById('btn-cancel-edit').addEventListener('click', resetVehicleForm);
+
+    document.getElementById('vehicle-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (draftPhotos.length < 1) return showToast('Adicione pelo menos 1 foto do veículo (máximo 5).', true);
+      if (draftPhotos.length > MAX_PHOTOS) return showToast(`Máximo de ${MAX_PHOTOS} fotos por veículo!`, true);
+
+      const btn = document.getElementById('btn-save-vehicle');
+      btn.disabled = true;
+      btn.textContent = 'Salvando...';
+
+      try {
+        const finalImages = [];
+        for (const item of draftPhotos.slice(0, MAX_PHOTOS)) {
+          if (item.kind === 'url') finalImages.push(item.preview);
+          else finalImages.push(await uploadImage(item.file, 'vehicles'));
+        }
+
+        const editId = document.getElementById('veh-edit-id').value;
+        const payload = {
+          name: document.getElementById('veh-name').value.trim(),
+          brand: document.getElementById('veh-brand').value.trim(),
+          category: document.getElementById('veh-category').value,
+          price: Number(document.getElementById('veh-price').value || 0),
+          year: document.getElementById('veh-year').value.trim(),
+          km: document.getElementById('veh-km').value.trim(),
+          color: document.getElementById('veh-color').value.trim(),
+          transmission: document.getElementById('veh-transmission').value.trim(),
+          engine: document.getElementById('veh-engine').value.trim(),
+          fuel: document.getElementById('veh-fuel').value.trim(),
+          status: document.getElementById('veh-status').value,
+          badge: document.getElementById('veh-badge').value.trim(),
+          description: document.getElementById('veh-description').value.trim(),
+          images: finalImages,
+        };
+
+        if (editId) {
+          if (isConfigured && supabase) {
+            const { error } = await supabase.from('vehicles').update(payload).eq('id', editId);
+            if (error) throw error;
+          }
+          vehicles = vehicles.map((v) => (String(v.id) === String(editId) ? { ...v, ...payload } : v));
+          showToast('Veículo atualizado!');
+        } else {
+          let newId = Date.now();
+          if (isConfigured && supabase) {
+            const { data, error } = await supabase.from('vehicles').insert([payload]).select().single();
+            if (error) throw error;
+            newId = data.id;
+          }
+          vehicles.unshift({ id: newId, ...payload, created_at: new Date().toISOString() });
+          showToast('Veículo cadastrado com sucesso!');
+        }
+
+        localStorage.setItem(getKey('vehicles'), JSON.stringify(vehicles));
+        resetVehicleForm();
+        renderVehiclesTable();
+      } catch (err) {
+        showToast('Erro ao salvar veículo: ' + err.message, true);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = document.getElementById('veh-edit-id').value ? 'Salvar Alterações' : 'Salvar Veículo no Estoque';
+      }
+    });
+
+    function renderVehiclesTable() {
+      document.getElementById('vehicle-count-badge').textContent = `${vehicles.length} ${vehicles.length === 1 ? 'veículo' : 'veículos'}`;
+      const tbody = document.getElementById('vehicles-table-body');
+      if (vehicles.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-slate-400">Nenhum veículo cadastrado.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = vehicles
+        .map((v) => {
+          const imgs = Array.isArray(v.images) ? v.images : v.image ? [v.image] : [];
+          const cover = imgs[0] || './images/logo.svg';
+          const price = Number(v.price || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+          const statusLabel = v.status === 'reserved' ? 'Reservado' : v.status === 'sold' ? 'Vendido' : 'Disponível';
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="p-3">
+                <div class="flex items-center gap-2">
+                  <img src="${cover}" class="w-14 h-10 rounded-lg object-cover border border-slate-200" />
+                  <span class="text-xs font-bold text-slate-500">${imgs.length}/${MAX_PHOTOS}</span>
+                </div>
+              </td>
+              <td class="p-3">
+                <strong class="text-slate-900 block">${v.brand ? v.brand + ' ' : ''}${v.name}</strong>
+                <span class="text-xs text-slate-400">${v.year || ''} • ${v.km ? v.km + ' km' : ''}</span>
+              </td>
+              <td class="p-3 capitalize text-xs font-semibold">${v.category || '-'}</td>
+              <td class="p-3 font-bold text-slate-900">${price}</td>
+              <td class="p-3 text-xs font-bold">${statusLabel}</td>
+              <td class="p-3 text-right whitespace-nowrap">
+                <button type="button" onclick="editVehicle('${v.id}')" class="px-2.5 py-1.5 text-xs font-bold text-blue-900 bg-blue-50 hover:bg-blue-100 rounded-lg mr-1 cursor-pointer">Editar</button>
+                <button type="button" onclick="deleteVehicle('${v.id}')" class="px-2.5 py-1.5 text-xs font-bold text-red-600 bg-red-50 hover:bg-red-100 rounded-lg cursor-pointer">Excluir</button>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    window.editVehicle = function (id) {
+      const v = vehicles.find((item) => String(item.id) === String(id));
+      if (!v) return;
+      document.getElementById('veh-edit-id').value = v.id;
+      document.getElementById('veh-name').value = v.name || '';
+      document.getElementById('veh-brand').value = v.brand || '';
+      document.getElementById('veh-category').value = v.category || '';
+      document.getElementById('veh-price').value = v.price || 0;
+      document.getElementById('veh-year').value = v.year || '';
+      document.getElementById('veh-km').value = v.km || '';
+      document.getElementById('veh-color').value = v.color || '';
+      document.getElementById('veh-transmission').value = v.transmission || '';
+      document.getElementById('veh-engine').value = v.engine || '';
+      document.getElementById('veh-fuel').value = v.fuel || '';
+      document.getElementById('veh-status').value = v.status || 'available';
+      document.getElementById('veh-badge').value = v.badge || '';
+      document.getElementById('veh-description').value = v.description || '';
+
+      const imgs = (Array.isArray(v.images) ? v.images : []).slice(0, MAX_PHOTOS);
+      draftPhotos = imgs.map((url) => ({ kind: 'url', preview: url }));
+      renderDraftPhotos();
+
+      document.getElementById('vehicle-form-title').textContent = `✏️ Editando: ${v.name}`;
+      document.getElementById('btn-save-vehicle').textContent = 'Salvar Alterações';
+      document.getElementById('btn-cancel-edit').classList.remove('hidden');
+      document.getElementById('sec-veiculo-form').scrollIntoView({ behavior: 'smooth' });
+    };
+
+    window.deleteVehicle = async function (id) {
+      if (!confirm('Deseja excluir este veículo do estoque?')) return;
+      if (isConfigured && supabase) await supabase.from('vehicles').delete().eq('id', id);
+      vehicles = vehicles.filter((v) => String(v.id) !== String(id));
+      localStorage.setItem(getKey('vehicles'), JSON.stringify(vehicles));
+      renderVehiclesTable();
+      showToast('Veículo excluído.');
+    };
+
+    // === EDITOR DOS 3 SLIDES ===
+    function renderSlidesEditor() {
+      const container = document.getElementById('slides-editor');
+      container.innerHTML = heroSlides
+        .slice(0, MAX_SLIDES)
+        .map(
+          (slide, i) => `
+          <div class="border border-slate-200 rounded-xl p-3 space-y-2.5 bg-slate-50/50">
+            <div class="flex items-center justify-between">
+              <strong class="text-xs font-extrabold text-slate-700">Slide ${i + 1} de ${MAX_SLIDES}</strong>
+            </div>
+            <img id="slide-preview-${i}" src="${slide.desktopImage || './images/logo.svg'}" class="w-full h-24 object-cover rounded-lg border border-slate-200 bg-slate-900" />
+            <input type="text" id="slide-title-${i}" value="${slide.title || ''}" placeholder="Título do slide" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            <label class="block text-[11px] font-bold text-slate-500">Banner Web (Desktop)</label>
+            <input type="file" accept="image/*" onchange="handleSlideFile(${i}, 'desktopImage', this)" class="block w-full text-[11px]" />
+            <label class="block text-[11px] font-bold text-slate-500">Banner Mobile</label>
+            <input type="file" accept="image/*" onchange="handleSlideFile(${i}, 'mobileImage', this)" class="block w-full text-[11px]" />
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    window.handleSlideFile = async function (idx, field, input) {
+      const file = input.files[0];
+      if (!file) return;
+      const url = await uploadImage(file, 'banners');
+      heroSlides[idx][field] = url;
+      if (field === 'desktopImage') {
+        const img = document.getElementById(`slide-preview-${idx}`);
+        if (img) img.src = url;
+      }
+      showToast(`Imagem do Slide ${idx + 1} carregada! Clique em "Salvar 3 Slides".`);
+    };
+
+    document.getElementById('btn-save-slides').addEventListener('click', async () => {
+      heroSlides = heroSlides.slice(0, MAX_SLIDES).map((s, i) => ({
+        ...s,
+        id: i + 1,
+        title: document.getElementById(`slide-title-${i}`)?.value.trim() || s.title,
+      }));
+      localStorage.setItem(getKey('hero_slides'), JSON.stringify(heroSlides));
+
+      if (isConfigured && supabase) {
+        for (let i = 0; i < heroSlides.length; i++) {
+          const s = heroSlides[i];
+          await supabase.from('hero_slides').upsert({
+            id: i + 1,
+            sort_order: i + 1,
+            title: s.title,
+            target_category: s.targetCategory || 'todos',
+            desktop_image: s.desktopImage,
+            mobile_image: s.mobileImage || s.desktopImage,
+          });
+        }
+      }
+      showToast('Os 3 slides foram salvos!');
+    });
+
+    // === EXPORTAR vehicles.json (MODO 100% ESTÁTICO NA VERCEL) ===
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const exportPayload = {
+        config: storeConfig,
+        heroSlides: heroSlides.slice(0, MAX_SLIDES),
+        categories,
+        vehicles,
+      };
+      const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'vehicles.json';
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('vehicles.json exportado!');
+    });
+
+    // === MODAL SUPABASE ===
+    const configModal = document.getElementById('config-modal');
+    function openConfigModal() {
+      document.getElementById('cfg-supabase-url').value = activeSbUrl;
+      document.getElementById('cfg-supabase-key').value = activeSbKey;
+      configModal.classList.remove('hidden');
+    }
+    document.getElementById('btn-open-config-login').addEventListener('click', openConfigModal);
+    document.getElementById('btn-open-config-sidebar').addEventListener('click', openConfigModal);
+    document.getElementById('btn-config-from-banner').addEventListener('click', openConfigModal);
+    document.getElementById('btn-close-config').addEventListener('click', () => configModal.classList.add('hidden'));
+
+    document.getElementById('config-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      activeSbUrl = document.getElementById('cfg-supabase-url').value.trim();
+      activeSbKey = document.getElementById('cfg-supabase-key').value.trim();
+      localStorage.setItem(getKey('sb_url'), activeSbUrl);
+      localStorage.setItem(getKey('sb_key'), activeSbKey);
+      initSupabase();
+      configModal.classList.add('hidden');
+      showToast('Chaves Supabase salvas!');
+    });
+
+    document.getElementById('btn-reset-config').addEventListener('click', () => {
+      localStorage.removeItem(getKey('sb_url'));
+      localStorage.removeItem(getKey('sb_key'));
+      activeSbUrl = '';
+      activeSbKey = '';
+      initSupabase();
+      configModal.classList.add('hidden');
+      showToast('Supabase desconectada. Modo local ativo.');
+    });
+
+    // === INIT ===
+    window.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const res = await fetch('./data/vehicles.json');
+        if (res.ok) {
+          defaultJson = await res.json();
+          if (defaultJson?.config?.storeSlug) storeSlug = defaultJson.config.storeSlug;
+          if (defaultJson?.config?.storeName) document.getElementById('auth-title').textContent = defaultJson.config.storeName;
+          if (defaultJson?.config?.logo) document.getElementById('auth-logo-img').src = defaultJson.config.logo;
+        }
+      } catch (err) {
+        console.warn('Falha ao ler vehicles.json:', err);
+      }
+
+      activeSbUrl = localStorage.getItem(getKey('sb_url')) || defaultJson?.config?.supabaseUrl || '';
+      activeSbKey = localStorage.getItem(getKey('sb_key')) || defaultJson?.config?.supabaseAnonKey || '';
+      initSupabase();
+
+      if (isConfigured && supabase) {
+        const { data } = await supabase.auth.getSession();
+        if (data?.session) return openPanel(data.session.user?.email || 'Admin');
+      } else if (localStorage.getItem(getKey('demo_session'))) {
+        const parsed = JSON.parse(localStorage.getItem(getKey('demo_session')));
+        return openPanel(parsed.name || parsed.email || 'Admin Local');
+      }
+    });
+  </script>
+</body>
+</html>

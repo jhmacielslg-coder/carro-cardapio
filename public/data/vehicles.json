@@ -1,0 +1,165 @@
+{
+  "config": {
+    "storeSlug": "carro_cardapio",
+    "storeName": "Auto Vitrine Motors",
+    "storeTagline": "Seminovos e Repasses Selecionados",
+    "description": "Carros, SUVs, pick-ups e motos revisados com garantia de procedência. Escolha seu veículo e chame direto no WhatsApp!",
+    "logo": "./images/logo.svg",
+    "address": "Formosa - GO • Atendimento presencial e online",
+    "hours": "Seg a Sáb • 08h às 18h",
+    "financingNote": "Financiamento em até 60x",
+    "whatsapp": "5562999999999",
+    "whatsappDisplay": "(62) 99999-9999",
+    "instagram": "https://instagram.com",
+    "primaryColor": "#1e3a8a",
+    "financingRateMonthly": 1.49,
+    "supabaseUrl": "",
+    "supabaseAnonKey": ""
+  },
+  "heroSlides": [
+    {
+      "id": 1,
+      "title": "Estoque Selecionado com Procedência e Garantia",
+      "targetCategory": "todos",
+      "desktopImage": "./images/banner-01-web.webp",
+      "mobileImage": "./images/banner-01-mobile.webp"
+    },
+    {
+      "id": 2,
+      "title": "Financiamento Facilitado em até 60x",
+      "targetCategory": "carro",
+      "desktopImage": "./images/banner-02-web.webp",
+      "mobileImage": "./images/banner-02-mobile.webp"
+    },
+    {
+      "id": 3,
+      "title": "Mais de 150 Itens Revisados antes da entrega!",
+      "targetCategory": "suv",
+      "desktopImage": "./images/banner-03-web.webp",
+      "mobileImage": "./images/banner-03-mobile.webp"
+    }
+  ],
+  "categories": [
+    { "id": "carro", "name": "Carros", "icon": "🚗" },
+    { "id": "suv", "name": "SUVs", "icon": "🚙" },
+    { "id": "pickup", "name": "Pick-ups", "icon": "🛻" },
+    { "id": "moto", "name": "Motos", "icon": "🏍️" },
+    { "id": "utilitario", "name": "Utilitários", "icon": "🚐" }
+  ],
+  "vehicles": [
+    {
+      "id": 1,
+      "name": "Civic Touring 1.5 Turbo",
+      "brand": "Honda",
+      "category": "carro",
+      "year": "2021",
+      "km": "42.000",
+      "color": "Prata",
+      "transmission": "Automático CVT",
+      "engine": "1.5 Turbo 173cv",
+      "fuel": "Gasolina",
+      "price": 118900,
+      "status": "available",
+      "badge": "Destaque",
+      "description": "Versão topo de linha com teto solar elétrico, bancos em couro, central multimídia com Apple CarPlay/Android Auto, faróis full LED e revisões em dia. Manual e chave reserva.",
+      "images": [
+        "./images/demo-civic-1.jpg"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Polo Highline 200 TSI",
+      "brand": "Volkswagen",
+      "category": "carro",
+      "year": "2022",
+      "km": "28.500",
+      "color": "Vermelho",
+      "transmission": "Automático 6M",
+      "engine": "1.0 TSI 128cv",
+      "fuel": "Flex",
+      "price": 79900,
+      "status": "available",
+      "badge": "Único Dono",
+      "description": "Painel digital, chave presencial com partida por botão, ar-condicionado digital, sensores dianteiro/traseiro e câmera de ré. Laudo cautelar 100% aprovado.",
+      "images": [
+        "./images/demo-hatch-1.jpg"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "Compass Limited 2.0 Diesel",
+      "brand": "Jeep",
+      "category": "suv",
+      "year": "2021",
+      "km": "56.000",
+      "color": "Cinza",
+      "transmission": "Automático 9M",
+      "engine": "2.0 Turbo Diesel 4x4",
+      "fuel": "Diesel",
+      "price": 114900,
+      "status": "available",
+      "badge": "4x4",
+      "description": "Tração 4x4 com seletor de terreno, alerta de ponto cego, som Beats, bancos elétricos em couro e pneus seminovos. Documentação pronta para transferência.",
+      "images": [
+        "./images/demo-compass-1.jpg"
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Hilux SRX 2.8 4x4 CD",
+      "brand": "Toyota",
+      "category": "pickup",
+      "year": "2022",
+      "km": "64.000",
+      "color": "Branco",
+      "transmission": "Automático 6M",
+      "engine": "2.8 Turbo Diesel 204cv",
+      "fuel": "Diesel",
+      "price": 219000,
+      "status": "available",
+      "badge": "Revisada",
+      "description": "Versão SRX completa com som JBL, controle de estabilidade, câmera 360°, protetor de caçamba e capota marítima. Sem detalhes.",
+      "images": [
+        "./images/demo-hilux-1.jpg"
+      ]
+    },
+    {
+      "id": 5,
+      "name": "CB 600F Hornet ABS",
+      "brand": "Honda",
+      "category": "moto",
+      "year": "2014",
+      "km": "39.000",
+      "color": "Preto/Vermelho",
+      "transmission": "Manual 6M",
+      "engine": "599cc 4 Cilindros",
+      "fuel": "Gasolina",
+      "price": 34900,
+      "status": "available",
+      "badge": "",
+      "description": "Freios ABS originais, relação e pneus em ótimo estado, escapamento original incluso e documentação em dia sem débitos.",
+      "images": [
+        "./images/demo-hornet-1.jpg"
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Master Furgão L2H2",
+      "brand": "Renault",
+      "category": "utilitario",
+      "year": "2020",
+      "km": "91.000",
+      "color": "Branco",
+      "transmission": "Manual 6M",
+      "engine": "2.3 dCi Diesel",
+      "fuel": "Diesel",
+      "price": 139000,
+      "status": "reserved",
+      "badge": "",
+      "description": "Teto alto L2H2 com 11m³ de capacidade de carga, direção eletro-hidráulica, ar-condicionado, vidros elétricos e faturamento rápido.",
+      "images": [
+        "./images/demo-van-1.jpg"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "name": "carro-cardapio",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Vitrine digital de veículos estilo cardápio online com WhatsApp e painel admin",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "vite": "^6.3.5"
+  }
+}
